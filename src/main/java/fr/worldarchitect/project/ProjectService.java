@@ -57,6 +57,23 @@ public final class ProjectService {
  public static boolean isReady(ServerPlayer player, java.util.UUID id) {
   return ProjectWorlds.resolve(player, requireProject(player,id)).isPresent();
  }
+ public static java.util.concurrent.CompletableFuture<Void> remove(ServerPlayer player, java.util.UUID id) {
+  var registry=authorized(player);
+  var project=registry.find(id).orElseThrow(()->new IllegalArgumentException("Unknown project"));
+  var server=player.getServer();
+  return fr.worldarchitect.api.RuntimeDimensionBackend.unloadProject(server,project).thenRun(()->{
+   if(REGISTRIES.get(server)!=registry)throw new IllegalStateException("Server registry changed");
+   try {
+    ProjectDatapack.unstage(server,project);
+    try { registry.remove(id); }
+    catch(IOException | RuntimeException ex){
+     try { ProjectDatapack.stage(server,project); }
+     catch(IOException rollback){ex.addSuppressed(rollback);}
+     throw ex;
+    }
+   } catch(IOException ex){throw new java.util.concurrent.CompletionException(ex);}
+  });
+ }
  public static Project rename(ServerPlayer player, java.util.UUID id, String name) throws IOException {
   return authorized(player).rename(id,name);
  }
