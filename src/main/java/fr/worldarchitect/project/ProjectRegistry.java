@@ -53,6 +53,14 @@ public final class ProjectRegistry {
   projects.put(id, renamed);
   return renamed;
  }
+ public synchronized Project remove(UUID id) throws IOException {
+  Project old = find(id).orElseThrow(() -> new IllegalArgumentException("Unknown project"));
+  Map<UUID, Project> next = new LinkedHashMap<>(projects);
+  next.remove(id);
+  persist(next);
+  projects.remove(id);
+  return old;
+ }
  private void persist(Map<UUID, Project> next) throws IOException {
   Path temp = Files.createTempFile(file.getParent(), "projects-", ".tmp");
   try {
