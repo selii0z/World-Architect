@@ -57,7 +57,19 @@ public final class ProjectRegistry {
   Project old = find(id).orElseThrow(() -> new IllegalArgumentException("Unknown project"));
   Map<UUID, Project> next = new LinkedHashMap<>(projects);
   next.remove(id);
-  persist(next);
+  Path retired=file.getParent().resolve("retired-projects");
+  if(Files.isSymbolicLink(retired))throw new IOException("Symbolic link retired directory");
+  Files.createDirectories(retired);
+  Path archive=retired.resolve(id+".json");
+  if(Files.exists(archive,LinkOption.NOFOLLOW_LINKS))throw new IOException("Retired project metadata already exists");
+  Path temp=Files.createTempFile(retired,"project-",".tmp");
+  try {
+   Files.writeString(temp,GSON.toJson(old),StandardCharsets.UTF_8);
+   try(FileChannel channel=FileChannel.open(temp,StandardOpenOption.WRITE)){channel.force(true);}
+   Files.move(temp,archive,StandardCopyOption.ATOMIC_MOVE);
+   try {persist(next);}
+   catch(IOException ex){try{Files.deleteIfExists(archive);}catch(IOException cleanup){ex.addSuppressed(cleanup);}throw ex;}
+  } finally {Files.deleteIfExists(temp);}
   projects.remove(id);
   return old;
  }
