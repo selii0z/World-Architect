@@ -132,7 +132,15 @@ public final class ArchitectScreen extends Screen {
    var field=new EditBox(font,x+12,y+54,w-24,20,Component.literal("Nouveau nom"));
    field.setMaxLength(80);field.setValue(renameName);field.setResponder(v->renameName=v);addRenderableWidget(field);
    button("Renommer",x+12,y+82,w-24,()->{if(selected!=null&&!renameName.isBlank()){notice="";ProjectPackets.request(new ProjectPackets.Action("rename_project",selected.toString(),null,0,renameName,false));}});
-   button("Retour",x+12,y+110,w-24,()->{managing=false;rebuild();});
+   button("Retirer le projet",x+12,y+110,w-24,()->{
+    var id=selected;if(id==null)return;
+    minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(ok->{
+     minecraft.setScreen(this);
+     if(ok){notice="";ProjectPackets.request(new ProjectPackets.Action("remove_project",id.toString(),null,0,null,false));selected=null;managing=false;page=0;rebuild();}
+    },Component.literal("Retirer ce projet ?"),Component.literal("Le monde sera déchargé. Les fichiers du terrain seront conservés.")));
+   });
+   button("Actualiser",x+12,y+138,w-24,this::refresh);
+   button("Retour",x+12,y+166,w-24,()->{managing=false;rebuild();});
   }else if(!creating){
    button("+ Créer un nouveau projet",x+12,y+144,w-24,()->{targetCollection=null;creating=true;rebuild();});
    button("<",x+12,y+118,30,()->page=Math.max(0,page-1));
