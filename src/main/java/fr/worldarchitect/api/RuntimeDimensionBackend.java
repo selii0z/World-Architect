@@ -80,6 +80,26 @@ public final class RuntimeDimensionBackend implements DimensionBackend {
    });
   });
  }
+ /** Unload a permanent project without deleting any terrain. */
+ public static CompletableFuture<Void> unloadProject(MinecraftServer server, Project project){
+  var backend=InstanceServices.backend(server).orElse(null);
+  if(!(backend instanceof RuntimeDimensionBackend runtime))
+   return CompletableFuture.failedFuture(new IllegalStateException("Runtime backend unavailable"));
+  return runtime.enqueue(()->{
+   var key=ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(project.dimensionId()));
+   var level=server.getLevel(key);
+   if(level==null)return null;
+   if(!level.players().isEmpty())throw new BusyException("Players must leave the project first");
+   level.save(null,true,false);
+   NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
+   if(!level.players().isEmpty())throw new IllegalStateException("Players entered during unload");
+   server.forgeGetWorldMap().remove(key,level);
+   server.markWorldsDirty();
+   level.close();
+   for(var player:server.getPlayerList().getPlayers())server.getCommands().sendCommands(player);
+   return null;
+  });
+ }
  /** Preserve orphaned terrain separately from live and prepared instances. */
  private void recoverOrphanTerrain(){
   var root=root();
