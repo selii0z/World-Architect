@@ -393,6 +393,19 @@ public final class ProjectPackets {
       ProjectService.create(player,a.name(),a.worldType(),a.size(),a.width(),a.profile(),a.automaticBackups());
       message=fr.worldarchitect.api.RuntimeDimensionBackend.enabled(player.getServer())?"Projet enregistré ; chargement à chaud demandé":"Projet enregistré ; chargement après redémarrage";
      }
+     else if("remove_project".equals(a.action())) {
+      var server=player.getServer();var playerId=player.getUUID();
+      ProjectService.remove(player,java.util.UUID.fromString(a.name())).whenComplete((ignored,error)->server.execute(()->{
+       if(error!=null)com.mojang.logging.LogUtils.getLogger().warn("Project removal failed",error);
+       var online=server.getPlayerList().getPlayer(playerId);
+       if(online==null||!online.hasPermissions(2))return;
+       var projects=ProjectService.list(online);
+       var ready=new java.util.HashSet<java.util.UUID>();
+       for(var p:projects)if(ProjectService.isReady(online,p.id()))ready.add(p.id());
+       PacketDistributor.sendToPlayer(online,new Reply(GSON.toJson(new Result(error==null,error==null?"Projet retiré ; terrain conservé":"Retrait impossible ; vérifiez que le monde est vide",projects,ready))));
+      }));
+      return;
+     }
      else if("rename_project".equals(a.action())) {
       ProjectService.rename(player,java.util.UUID.fromString(a.name()),a.profile());
       message="Projet renommé";
