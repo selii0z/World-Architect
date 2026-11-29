@@ -33,10 +33,10 @@ public final class ConstructionSessions {
   ACTIVE.keySet().removeIf(player->player.getServer()==event.getServer());
  }
  private ConstructionSessions(){}
- // Keep disabled until modded inventories and recovery are validated.
- private static final boolean ENABLED=Boolean.getBoolean("worldarchitect.experimentalConstruction");
+ // Enabled by default; administrators can opt out while validating modded inventory recovery.
+ private static final boolean ENABLED=Boolean.parseBoolean(System.getProperty("worldarchitect.experimentalConstruction","true"));
  public static Project requireEditor(ServerPlayer player) throws IOException {
-  if(!ENABLED)throw new IllegalStateException("Experimental construction disabled; use a disposable test world with -Dworldarchitect.experimentalConstruction=true");
+  if(!ENABLED)throw new IllegalStateException("Construction disabled by server configuration");
   if(!player.getServer().isSameThread()||!player.hasPermissions(2)||!player.isCreative())throw new IllegalStateException("Construction authorization required");
   if(!InventoryJournal.exists(player)||VisitJournal.read(player)==null)throw new IllegalStateException("No active construction session");
   var project=ProjectService.forLevel(player.serverLevel()).orElseThrow(()->new IllegalStateException("Not a project dimension"));
@@ -44,7 +44,7 @@ public final class ConstructionSessions {
   return project;
  }
  public static void enter(ServerPlayer player, UUID projectId) throws IOException {
-  if(!ENABLED) throw new IllegalStateException("Experimental construction disabled; use a disposable test world with -Dworldarchitect.experimentalConstruction=true");
+  if(!ENABLED) throw new IllegalStateException("Construction disabled by server configuration");
   Project project=ProjectService.requireProject(player,projectId);
   var target=ProjectWorlds.resolve(player,project).orElseThrow(()->new IllegalStateException("Dimension not loaded"));
   if(VisitJournal.read(player)!=null||InventoryJournal.exists(player)) throw new IllegalStateException("Unresolved session");
